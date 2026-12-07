@@ -11,7 +11,7 @@ No usar el nombre «Othello» (marca registrada) en el juego: se llama **Volteo*
 - **Funciona solo**: `index.html` funciona aunque se abra sin el resto de archivos. El resto sirve para la PWA.
 - **Sin anuncios, analítica ni peticiones a terceros.** Sin fuente alojada: usa la del sistema.
 - Textos de la interfaz en **español**.
-- Ayudas por defecto: marcar jugadas válidas **sí**, contador de fichas **sí**, deshacer **sí**, pista **no** (se activa en Ajustes), mascota **sí**, sonido **sí**.
+- Ayudas por defecto: marcar jugadas válidas **sí**, contador de fichas **sí**, deshacer **sí**, pista **no** (se activa en Ajustes), mascota **sí**, sonido **sí**. La primera partida es contra Gatito en nivel 1 (Principiante), con negras.
 
 ## Archivos
 
