@@ -2,10 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-RAjS+WNTz0Pa1xUwD05NjoQku+WR9fXRCJf4U32zZPw='; style-src 'sha256-Cs1oEFoNeLDApy6md+k4tM3efnChLiGdZKEECNEm9kc='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-+tnZFFbA0mFe3FKpPS2EZJ6LTbDYTFkuTAxbQtslQco='; style-src 'sha256-Cs1oEFoNeLDApy6md+k4tM3efnChLiGdZKEECNEm9kc='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f2e24">
-<meta name="description" content="Coloca fichas, encierra las del rival y dales la vuelta. Contra el móvil o a dos jugadores.">
+<meta name="description" content="Coloca fichas, encierra las del rival y dales la vuelta. Contra Gatito o a dos jugadores.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -184,7 +184,7 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
     <button class="ib x" id="bClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <h2>Ajustes</h2>
     <p id="setNote">Modo, dificultad y color se aplican en la próxima partida.</p>
-    <div class="grp"><div class="lbl">Modo</div><div class="seg" id="gMode"><button data-v="ai">Contra el móvil</button><button data-v="two">2 jugadores</button></div></div>
+    <div class="grp"><div class="lbl">Modo</div><div class="seg" id="gMode"><button data-v="ai">Contra Gatito</button><button data-v="two">2 jugadores</button></div></div>
     <div class="grp" id="grpLv"><div class="lbl">Dificultad: <b id="lvName">Normal</b></div><div class="seg" id="gLv"><button data-v="1" aria-label="Principiante">1</button><button data-v="2" aria-label="Fácil">2</button><button data-v="3" aria-label="Normal">3</button><button data-v="4" aria-label="Difícil">4</button><button data-v="5" aria-label="Experto">5</button></div></div>
     <div class="grp" id="grpHu"><div class="lbl">Juegas con</div><div class="seg" id="gHu"><button data-v="1">Negras (empiezas)</button><button data-v="2">Blancas</button></div></div>
     <button class="sm wide" id="bNew" hidden>Nueva partida con estos cambios</button>
@@ -194,7 +194,7 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
     <div class="row"><label for="oHint">Botón de pista<small>Señala una buena jugada</small></label><input type="checkbox" class="sw" id="oHint"></div>
     <div class="row"><label for="oSnd">Sonido<small>Clic al colocar y al voltear</small></label><input type="checkbox" class="sw" id="oSnd"></div>
     <div class="row"><label for="oPet">Mascota<small>Un gato que comenta la partida</small></label><input type="checkbox" class="sw" id="oPet"></div>
-    <div class="row"><div class="lbl">Récord contra el móvil<small id="rec"></small></div></div>
+    <div class="row"><div class="lbl">Récord contra Gatito<small id="rec"></small></div></div>
     <div class="row"><div class="lbl">Progreso<small>Borra la partida y el récord</small></div><button class="sm" id="bReset">Empezar de cero</button></div>
   </div>
 </div>
@@ -375,7 +375,7 @@ function render(anim){
   const nb=count(S.b,1),nw=count(S.b,2),end=over(S.b);
   $('cB').textContent=nb;$('cW').textContent=nw;
   $('cB').hidden=$('cW').hidden=!S.opts.count;
-  if(S.mode==='ai'){$('nB').textContent=S.hu===1?'Tú':'Móvil';$('nW').textContent=S.hu===2?'Tú':'Móvil'}
+  if(S.mode==='ai'){$('nB').textContent=S.hu===1?'Tú':'Gatito';$('nW').textContent=S.hu===2?'Tú':'Gatito'}
   else{$('nB').textContent='Negras';$('nW').textContent='Blancas'}
   $('pB').classList.toggle('on',!end&&S.t===1);$('pW').classList.toggle('on',!end&&S.t===2);
   $('pB').classList.toggle('think',thinking===1);$('pW').classList.toggle('think',thinking===2);
@@ -512,7 +512,7 @@ function passMsg(who){
   sfx('pass');
   if(S.mode==='ai'){
     if(who===S.hu){toast('No tienes jugadas: pasas el turno');petSay('worried','Uy, te toca pasar',1800)}
-    else{toast('El móvil no puede jugar: vuelves a tirar');petSay('happy','¡Turno extra!',1800)}
+    else{toast('Gatito no puede jugar: vuelves a tirar');petSay('happy','¡Turno extra!',1800)}
   }else toast(`Las ${NAME[who]} no pueden jugar: pasan`);
 }
 /* Reiniciar pide un segundo toque en 3 s si hay progreso que perder; tocar cualquier otra cosa lo cancela. */
@@ -569,7 +569,7 @@ function finish(justNow){
     const me=S.hu===1?nb:nw,ai=S.hu===1?nw:nb,r=me>ai?0:me<ai?1:2;
     if(justNow&&!S.done)S.st[S.lv-1][r]++;
     if(justNow)sfx(['win','lose','draw'][r]);
-    tt=['¡Has ganado!','Gana el móvil','¡Empate!'][r];
+    tt=['¡Has ganado!','Gana Gatito','¡Empate!'][r];
     pp=r===0?`${me} a ${ai} contra el nivel ${LV[S.lv]}.`:r===1?`${ai} a ${me}. ¡La próxima es tuya!`:`${me} a ${ai}. Igualadísimo.`;
     rec=recText(S.lv);party=r===0;
     if(justNow)petSay(['party','worried','hello'][r],[pick(PH.party),pick(PH.lose),'¡Empate!'][r],2600);

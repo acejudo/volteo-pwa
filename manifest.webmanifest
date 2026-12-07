@@ -1,7 +1,7 @@
 {
   "name": "Volteo",
   "short_name": "Volteo",
-  "description": "Coloca fichas, encierra las del rival y dales la vuelta. Contra el móvil o a dos jugadores.",
+  "description": "Coloca fichas, encierra las del rival y dales la vuelta. Contra Gatito o a dos jugadores.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

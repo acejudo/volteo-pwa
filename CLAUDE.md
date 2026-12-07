@@ -69,6 +69,7 @@ Repositorio [`acejudo/volteo-pwa`](https://github.com/acejudo/volteo-pwa), Pages
 ## Decisiones tomadas
 
 - Nombre «Volteo» en lugar de «Othello» (marca registrada).
+- El rival de la IA se llama **Gatito** en la interfaz («Contra Gatito», marcador, «Gana Gatito»), no «el móvil».
 - La pista viene desactivada por decisión del usuario.
 - Reiniciar arma con el primer toque solo si el jugador ya ha movido y la partida no ha terminado.
 - Sin RNG con semilla: no hay niveles que reproducir; la IA usa `Math.random` para variar.
