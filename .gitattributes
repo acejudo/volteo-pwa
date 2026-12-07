@@ -1,0 +1,4 @@
+# LF siempre: la CSP de index.html depende de cada byte (ver herramientas/actualizar-csp.mjs)
+* text=auto eol=lf
+*.png binary
+*.woff2 binary

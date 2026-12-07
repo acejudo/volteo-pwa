@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-JPWZI/6FZ1AnuRNvC+rFAX7rvoGSO9yPEbk+Cna06gw='; style-src 'sha256-8tIkwBz7udR6EBszf7hIcPoytMymo/l5EPjwwH84yvI='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2e24">
+<meta name="description" content="Coloca fichas, encierra las del rival y dales la vuelta. Contra el móvil o a dos jugadores.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Volteo</title>
+<style>
+:root{color-scheme:dark;--bg:#0f2e24;--bg2:#071a14;--ink:#f1fff8;--dim:#9cc5b4;--panel:#123a2d;--edge:rgba(255,255,255,.16);--accent:#ffd93a;--felt:#1f8a57;--frame:#0b3f2a;
+--B:radial-gradient(circle at 35% 30%,#4a4a4a,#111 60%,#000);--W:radial-gradient(circle at 35% 30%,#fff,#e9e9e9 55%,#c4c4c4)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important} /* sin esto, los .veil con display:grid no se ocultan */
+html,body{height:100%;margin:0}
+body{background:linear-gradient(170deg,var(--bg),var(--bg2));background-attachment:fixed;color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.app{height:100%;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+header{position:relative;z-index:6;display:flex;align-items:center;gap:10px;padding:14px max(4vw,14px) 6px;max-width:980px;width:100%;margin:0 auto}
+.lvl{flex:0 1 auto}
+.lvl h1{font:800 clamp(28px,6vw,40px)/1 system-ui,sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lvl p{margin:2px 0 0;color:var(--dim);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btns{display:flex;gap:6px;flex:none;margin-left:auto}
+.ib.arm{background:#5a1630;border-color:#ff3b4e} /* Reiniciar esperando el segundo toque */
+/* mascota: gato en SVG a la derecha del título; data-f elige la cara mostrando u ocultando sus partes */
+.petw{position:relative;flex:none}
+.pet{width:42px;height:42px;cursor:pointer;touch-action:manipulation;transform-origin:50% 90%}
+.pet svg{width:100%;height:100%;display:block;overflow:visible}
+.pet .v{display:none}
+.pet[data-f=idle] :is(.c-eo,.c-mw),.pet[data-f=hello] :is(.c-eh,.c-mo),.pet[data-f=happy] :is(.c-eh,.c-mo),.pet[data-f=party] :is(.c-eh,.c-mo,.c-st),.pet[data-f=worried] :is(.c-eo,.c-br,.c-mf,.c-sw),.pet[data-f=think] :is(.c-el,.c-mr),.pet[data-f=sleep] :is(.c-ec,.c-mw,.c-z){display:inline}
+.pet .c-eo{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.pet .c-ear{transform-box:fill-box;transform-origin:50% 100%;animation:twitch 7s infinite}
+@keyframes twitch{0%,90%,100%{transform:rotate(0)}93%{transform:rotate(-12deg)}96%{transform:rotate(4deg)}}
+.pet.hop{animation:hop .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes hop{30%{transform:translateY(-9px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
+.pet[data-f=hello]{animation:tilt 1s ease-in-out}
+@keyframes tilt{25%{transform:rotate(-10deg)}50%{transform:rotate(8deg)}75%{transform:rotate(-5deg)}}
+.pet .c-z{animation:zz 2.4s ease-in-out infinite}
+@keyframes zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
+.say{position:absolute;left:2px;top:calc(100% + 8px);background:#f4fff9;color:#0f3a2b;font:700 15px/1.2 system-ui,sans-serif;padding:7px 12px;border-radius:12px;border:2px solid var(--say,#f4fff9);white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35);opacity:0;transform:translateY(-4px) scale(.9);transform-origin:16px 0;transition:opacity .18s,transform .18s;pointer-events:none}
+.say::before{content:"";position:absolute;left:14px;top:-7px;border:6px solid transparent;border-top:0;border-bottom:7px solid var(--say,#f4fff9)}
+.say.on{opacity:1;transform:none}
+@media(max-width:374px){.pet{width:34px;height:34px}}
+.ib{width:44px;height:44px;border-radius:50%;border:1px solid var(--edge);background:rgba(255,255,255,.07);color:var(--ink);display:grid;place-items:center;cursor:pointer;touch-action:manipulation;padding:0}
+.ib:active{transform:scale(.92)}
+.ib:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ib:disabled{opacity:.35;cursor:default}
+/* marcador: una píldora por color; la del turno lleva borde */
+.bar{display:flex;justify-content:center;gap:10px;padding:6px 14px 2px}
+.pl{display:flex;align-items:center;gap:8px;height:46px;padding:0 14px 0 8px;border-radius:23px;border:2px solid transparent;background:rgba(255,255,255,.07);font-weight:800;width:min(170px,44vw);transition:border-color .2s,background .2s}
+.pl.on{border-color:var(--accent);background:rgba(255,217,58,.1)}
+.pl .dk{width:28px;height:28px;border-radius:50%;flex:none;box-shadow:0 2px 3px rgba(0,0,0,.4)}
+.pl .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .n{margin-left:auto;font-size:22px;font-variant-numeric:tabular-nums}
+.pl .dots{display:none;margin-left:2px}
+.pl.think .dots{display:inline}
+.dots i{display:inline-block;width:5px;height:5px;margin:0 1px;border-radius:50%;background:currentColor;animation:dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.25}30%{opacity:1}}
+.cb{background:var(--B)}.cw{background:var(--W)}
+main{flex:1;position:relative;min-height:0;overflow:hidden}
+/* tablero 8×8 */
+#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px;background:var(--frame);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+.cell{position:relative;border:0;padding:0;margin:0;background:var(--felt);border-radius:3px;cursor:pointer;touch-action:manipulation}
+.cell:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cell.ok::after{content:"";position:absolute;left:50%;top:50%;width:24%;height:24%;transform:translate(-50%,-50%);border-radius:50%;background:rgba(0,0,0,.3)}
+.cell.ok.ow::after{background:rgba(255,255,255,.42)}
+.cell.tip::before{content:"";position:absolute;inset:8%;border-radius:50%;border:3px solid var(--accent);animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(.82);opacity:.6}}
+.d{position:absolute;inset:9%;border-radius:50%;box-shadow:0 2px 3px rgba(0,0,0,.45)}
+.d.cb{background:var(--B)}.d.cw{background:var(--W)}
+.cell.last .d::after{content:"";position:absolute;left:50%;top:50%;width:18%;height:18%;transform:translate(-50%,-50%);border-radius:50%;background:#ff4d5e}
+.d.new{animation:pop .22s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes pop{from{transform:scale(.2)}}
+/* volteo: se encoge de lado, cambia de color a mitad y vuelve a abrirse; el retraso lo pone el script por CSSOM */
+.d.toB{animation:toB .32s ease-in-out both}
+.d.toW{animation:toW .32s ease-in-out both}
+@keyframes toB{0%{transform:scaleX(1);background:var(--W)}50%{transform:scaleX(0);background:var(--W)}50.1%{background:var(--B)}100%{transform:scaleX(1);background:var(--B)}}
+@keyframes toW{0%{transform:scaleX(1);background:var(--B)}50%{transform:scaleX(0);background:var(--B)}50.1%{background:var(--W)}100%{transform:scaleX(1);background:var(--W)}}
+.toast{position:fixed;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;background:#1b4a3a;border:1px solid var(--edge);padding:10px 16px;border-radius:14px;transition:.25s;z-index:20;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.veil{position:fixed;inset:0;z-index:30;background:rgba(2,12,8,.62);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+.card{width:min(400px,100%);max-height:calc(100dvh - 32px);overflow:auto;background:var(--panel);border:1px solid var(--edge);border-radius:24px;padding:22px;position:relative}
+.card h2{font:800 32px/1.05 system-ui,sans-serif;margin:0 0 6px}
+.card p{margin:0 0 16px;color:var(--dim)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--edge)}
+.row label,.row .lbl{flex:1}
+.row small{display:block;color:var(--dim);font-size:13px}
+.grp{padding:8px 0 10px;border-top:1px solid var(--edge)}
+.grp .lbl{margin-bottom:6px}
+.grp b{color:var(--accent)}
+.seg{display:flex;gap:4px;background:rgba(0,0,0,.2);padding:3px;border-radius:13px}
+.seg button{flex:1;height:44px;border:0;border-radius:10px;background:transparent;color:var(--ink);font:600 15px system-ui,sans-serif;cursor:pointer;padding:0 6px}
+.seg button.on{background:#22b573;color:#04130d;font-weight:800}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.18);position:relative;cursor:pointer;flex:none;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw:checked{background:#22b573}
+.sw:checked::after{transform:translateX(22px)}
+.sm{height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--edge);background:rgba(255,255,255,.1);color:var(--ink);font-size:15px;cursor:pointer}
+.sm.warn{background:#5a1630;border-color:#ff3b4e}
+.sm.wide{display:block;width:100%;margin:4px 0 10px}
+.x{position:absolute;top:12px;right:12px}
+/* tarjeta de resultado y explosión de fichas */
+.big{display:block;width:100%;height:54px;border:0;border-radius:16px;background:linear-gradient(180deg,#ffe36a,#ffbf1f);color:#2a1a00;font:800 21px system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 0 #b37d00}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 #b37d00}
+.res{display:flex;justify-content:center;gap:14px;margin:0 0 14px;font:800 30px system-ui,sans-serif}
+.res span{display:flex;align-items:center;gap:8px}
+.res i{width:30px;height:30px;border-radius:50%;box-shadow:0 2px 3px rgba(0,0,0,.4)}
+.rec{font-size:14px;text-align:center;margin:-6px 0 14px!important}
+.card .sm.wide{margin-top:10px}
+.drop{position:fixed;z-index:31;width:14px;height:14px;border-radius:50%;pointer-events:none;animation:fly 1.1s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes fly{from{transform:translate(0,0) scale(1);opacity:1}to{transform:translate(var(--dx),var(--dy)) scale(.4) rotate(220deg);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation-duration:.01s!important;animation-delay:0s!important}.pet,.pet *{animation:none!important}.drop{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="lvl"><h1 id="title">Volteo</h1><p id="sub">Nivel Normal</p></div>
+    <div class="petw" id="petw">
+      <div class="pet" id="pet" data-f="idle" role="img" aria-label="Gato mascota">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <g class="c-ear"><path d="M9 30 13 5 30 17z" fill="#f4efff"/><path d="M13 25 15 11 25 18z" fill="#ffadc6"/></g>
+          <g class="c-ear"><path d="M55 30 51 5 34 17z" fill="#f4efff"/><path d="M51 25 49 11 39 18z" fill="#ffadc6"/></g>
+          <ellipse cx="32" cy="37" rx="25" ry="21" fill="#f4efff"/>
+          <g fill="#ffadc6" opacity=".55"><circle cx="15" cy="44" r="4"/><circle cx="49" cy="44" r="4"/></g>
+          <path d="M1 38h11M2 45l10-2.5M63 38H52M62 45l-10-2.5" stroke="#b9b0dc" stroke-width="1.4" stroke-linecap="round"/>
+          <g class="v c-eo" fill="#2a1f5c"><ellipse cx="23" cy="35" rx="3.4" ry="4.4"/><ellipse cx="41" cy="35" rx="3.4" ry="4.4"/><circle cx="24.3" cy="33.3" r="1.2" fill="#fff"/><circle cx="42.3" cy="33.3" r="1.2" fill="#fff"/></g>
+          <path class="v c-eh" d="M19 37q4-6 8 0M37 37q4-6 8 0" fill="none" stroke="#2a1f5c" stroke-width="2.6" stroke-linecap="round"/>
+          <path class="v c-ec" d="M19 35q4 4 8 0M37 35q4 4 8 0" fill="none" stroke="#2a1f5c" stroke-width="2.4" stroke-linecap="round"/>
+          <g class="v c-el" fill="#2a1f5c"><ellipse cx="25.5" cy="33" rx="3.2" ry="4.2"/><ellipse cx="43.5" cy="33" rx="3.2" ry="4.2"/></g>
+          <path class="v c-br" d="M17.5 30.5l7.5-3M46.5 30.5l-7.5-3" stroke="#2a1f5c" stroke-width="2" stroke-linecap="round"/>
+          <path d="M29.8 41h4.4l-2.2 2.6z" fill="#ff7fa3"/>
+          <path class="v c-mw" d="M27 45q2.5 3 5 0q2.5 3 5 0" fill="none" stroke="#2a1f5c" stroke-width="1.8" stroke-linecap="round"/>
+          <path class="v c-mo" d="M26.5 45q5.5 9 11 0z" fill="#ff6f91" stroke="#2a1f5c" stroke-width="1.6" stroke-linejoin="round"/>
+          <path class="v c-mf" d="M28 48.5q4-4 8 0" fill="none" stroke="#2a1f5c" stroke-width="1.8" stroke-linecap="round"/>
+          <ellipse class="v c-mr" cx="33" cy="47.5" rx="2.2" ry="2.6" fill="#2a1f5c"/>
+          <path class="v c-sw" d="M55 20q3.5 5.5 0 8q-3.5-2.5 0-8z" fill="#7cc8ff"/>
+          <g class="v c-st" fill="#ffd93a"><path d="M3 4l1.6 3.4L8 9 4.6 10.6 3 14l-1.6-3.4L-2 9l3.4-1.6z"/><path d="M61 0l1.3 2.7L65 4l-2.7 1.3L61 8l-1.3-2.7L57 4l2.7-1.3z"/></g>
+          <text class="v c-z" x="51" y="9" fill="#cfc8ff" font-size="13" font-weight="800" font-family="system-ui,sans-serif">z</text>
+        </svg>
+      </div>
+      <div class="say" id="say" aria-live="polite"></div>
+    </div>
+    <div class="btns">
+      <button class="ib" id="bHint" aria-label="Pista" title="Pista"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></button>
+      <button class="ib" id="bUndo" aria-label="Deshacer" title="Deshacer"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+      <button class="ib" id="bRestart" aria-label="Nueva partida" title="Nueva partida"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+      <button class="ib" id="bSet" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+    </div>
+  </header>
+  <div class="bar" aria-live="polite">
+    <div class="pl" id="pB"><span class="dk cb"></span><span class="nm" id="nB">Tú</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="n" id="cB">2</span></div>
+    <div class="pl" id="pW"><span class="dk cw"></span><span class="nm" id="nW">IA</span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="n" id="cW">2</span></div>
+  </div>
+  <main><div id="board" role="grid" aria-label="Tablero"></div></main>
+</div>
+
+<div class="veil" id="win" hidden>
+  <div class="card">
+    <h2 id="winT">¡Has ganado!</h2>
+    <p id="winP"></p>
+    <div class="res"><span><i class="cb"></i><b id="rB">0</b></span><span><i class="cw"></i><b id="rW">0</b></span></div>
+    <p class="rec" id="winR"></p>
+    <button class="big" id="bNext">Jugar otra vez</button>
+    <button class="sm wide" id="bLook">Ver el tablero</button>
+  </div>
+</div>
+
+<div class="veil" id="set" hidden>
+  <div class="card">
+    <button class="ib x" id="bClose" aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2>Ajustes</h2>
+    <p id="setNote">Modo, dificultad y color se aplican en la próxima partida.</p>
+    <div class="grp"><div class="lbl">Modo</div><div class="seg" id="gMode"><button data-v="ai">Contra el móvil</button><button data-v="two">2 jugadores</button></div></div>
+    <div class="grp" id="grpLv"><div class="lbl">Dificultad: <b id="lvName">Normal</b></div><div class="seg" id="gLv"><button data-v="1" aria-label="Principiante">1</button><button data-v="2" aria-label="Fácil">2</button><button data-v="3" aria-label="Normal">3</button><button data-v="4" aria-label="Difícil">4</button><button data-v="5" aria-label="Experto">5</button></div></div>
+    <div class="grp" id="grpHu"><div class="lbl">Juegas con</div><div class="seg" id="gHu"><button data-v="1">Negras (empiezas)</button><button data-v="2">Blancas</button></div></div>
+    <button class="sm wide" id="bNew" hidden>Nueva partida con estos cambios</button>
+    <div class="row"><label for="oDots">Marcar jugadas válidas<small>Un punto donde se puede colocar</small></label><input type="checkbox" class="sw" id="oDots"></div>
+    <div class="row"><label for="oCount">Contador de fichas<small>Cuántas tiene cada color</small></label><input type="checkbox" class="sw" id="oCount"></div>
+    <div class="row"><label for="oUndo">Botón deshacer<small>Retrocede hasta tu jugada anterior</small></label><input type="checkbox" class="sw" id="oUndo"></div>
+    <div class="row"><label for="oHint">Botón de pista<small>Señala una buena jugada</small></label><input type="checkbox" class="sw" id="oHint"></div>
+    <div class="row"><label for="oSnd">Sonido<small>Clic al colocar y al voltear</small></label><input type="checkbox" class="sw" id="oSnd"></div>
+    <div class="row"><label for="oPet">Mascota<small>Un gato que comenta la partida</small></label><input type="checkbox" class="sw" id="oPet"></div>
+    <div class="row"><div class="lbl">Récord contra el móvil<small id="rec"></small></div></div>
+    <div class="row"><div class="lbl">Progreso<small>Borra la partida y el récord</small></div><button class="sm" id="bReset">Empezar de cero</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+/* ---------- constantes ---------- */
+const KEY='volteo-v1',RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LV=['','Principiante','Fácil','Normal','Difícil','Experto'];
+const NAME=['','negras','blancas'];
+const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(r=>setTimeout(r,RM?Math.min(ms,30):ms));
+const el=(tag,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;return e};
+let S=null,busy=false,thinking=0,tip=-1;
+
+/* ---------- reglas (funciones puras sobre el tablero) ---------- */
+// Tablero: 64 casillas, índice fila*8+columna. 0 vacía, 1 negra, 2 blanca. Empiezan las negras.
+const RAYS=[];
+for(let i=0;i<64;i++){
+  const r=i>>3,c=i&7,rs=[];
+  for(const[dr,dc]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]]){
+    const ray=[];for(let y=r+dr,x=c+dc;y>=0&&y<8&&x>=0&&x<8;y+=dr,x+=dc)ray.push(y*8+x);
+    if(ray.length>1)rs.push(ray);
+  }
+  RAYS.push(rs);
+}
+function initial(){const b=Array(64).fill(0);b[27]=b[36]=2;b[28]=b[35]=1;return b}
+// Fichas que voltearía p al jugar en i (vacío si no es jugada válida).
+function flips(b,i,p){
+  const out=[];if(b[i])return out;const o=3-p;
+  for(const ray of RAYS[i]){let k=0;while(k<ray.length&&b[ray[k]]===o)k++;if(k&&k<ray.length&&b[ray[k]]===p)for(let j=0;j<k;j++)out.push(ray[j])}
+  return out;
+}
+function legal(b,i,p){
+  if(b[i])return false;const o=3-p;
+  for(const ray of RAYS[i]){let k=0;while(k<ray.length&&b[ray[k]]===o)k++;if(k&&k<ray.length&&b[ray[k]]===p)return true}
+  return false;
+}
+function moves(b,p){const m=[];for(let i=0;i<64;i++)if(!b[i]&&legal(b,i,p))m.push(i);return m}
+function mobility(b,p){let n=0;for(let i=0;i<64;i++)if(!b[i]&&legal(b,i,p))n++;return n}
+function apply(b,i,p){const f=flips(b,i,p),nb=b.slice();nb[i]=p;for(const j of f)nb[j]=p;return{b:nb,f}}
+const count=(b,p)=>{let n=0;for(const x of b)if(x===p)n++;return n};
+const over=b=>!mobility(b,1)&&!mobility(b,2);
+const CORNERS=[0,7,56,63];
+
+/* ---------- IA ---------- */
+// Valor de cada casilla: esquinas muy buenas; las casillas junto a una esquina vacía, malas.
+const W=[100,-20,10,5,5,10,-20,100,-20,-50,-2,-2,-2,-2,-50,-20,10,-2,-1,-1,-1,-1,-2,10,5,-2,-1,-1,-1,-1,-2,5,
+         5,-2,-1,-1,-1,-1,-2,5,10,-2,-1,-1,-1,-1,-2,10,-20,-50,-2,-2,-2,-2,-50,-20,100,-20,10,5,5,10,-20,100];
+const NEAR=Array(64).fill(-1);
+for(const[c,a]of[[0,[1,8,9]],[7,[6,14,15]],[56,[48,49,57]],[63,[54,55,62]]])for(const i of a)NEAR[i]=c;
+function evaluate(b,p){
+  const o=3-p;let pos=0,emp=0,diff=0;
+  for(let i=0;i<64;i++){
+    const x=b[i];if(!x){emp++;continue}
+    let w=W[i];if(w<0&&b[NEAR[i]])w=4; // con la esquina ya ocupada, su vecina deja de ser peligrosa
+    if(x===p){pos+=w;diff++}else{pos-=w;diff--}
+  }
+  const m1=mobility(b,p),m2=mobility(b,o);
+  let s=pos+70*(m1-m2)/(m1+m2+2);
+  if(emp<16)s+=diff*(16-emp)*.8; // al final cuentan más las fichas
+  return s;
+}
+const TIME={};
+// Negamax con poda alfa-beta. Modifica b en el sitio y lo deja como estaba (la raíz trabaja con una copia).
+function search(b,p,depth,alpha,beta,ctx){
+  if((++ctx.n&1023)===0&&performance.now()>ctx.end)throw TIME;
+  const o=3-p,ms=moves(b,p);
+  if(!ms.length){
+    if(!mobility(b,o)){const d=count(b,p)-count(b,o);return d*1000}
+    return -search(b,o,depth,-beta,-alpha,ctx); // pasa
+  }
+  if(depth<=0)return evaluate(b,p);
+  ms.sort((x,y)=>W[y]-W[x]);
+  let best=-Infinity;
+  for(const i of ms){
+    const f=flips(b,i,p);b[i]=p;for(const j of f)b[j]=p;
+    const v=-search(b,o,depth-1,-beta,-alpha,ctx);
+    b[i]=0;for(const j of f)b[j]=o;
+    if(v>best)best=v;if(v>alpha)alpha=v;if(alpha>=beta)break;
+  }
+  return best;
+}
+function root(b0,p,depth,order,ctx){
+  const b=b0.slice(),o=3-p;let alpha=-Infinity,bi=order[0];
+  for(const i of order){
+    const f=flips(b,i,p);b[i]=p;for(const j of f)b[j]=p;
+    const v=-search(b,o,depth-1,-Infinity,-alpha,ctx);
+    b[i]=0;for(const j of f)b[j]=o;
+    if(v>alpha){alpha=v;bi=i}
+  }
+  return{i:bi,v:alpha};
+}
+// Busca a profundidad creciente hasta agotar el tiempo; si quedan pocas casillas, intenta resolver el final exacto.
+function deep(b,p,ms,maxD,ms1,exactAt,ms2){
+  let order=ms.slice().sort((x,y)=>W[y]-W[x]),best=order[0];
+  const ctx={n:0,end:performance.now()+ms1};
+  try{for(let d=1;d<=maxD;d++){const r=root(b,p,d,order,ctx);best=r.i;order=[best,...order.filter(x=>x!==best)]}}catch(e){if(e!==TIME)throw e}
+  const emp=64-count(b,1)-count(b,2);
+  if(emp<=exactAt){
+    const c2={n:0,end:performance.now()+ms2};
+    try{best=root(b,p,64,order,c2).i}catch(e){if(e!==TIME)throw e}
+  }
+  return best;
+}
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+// Nivel 1: al azar. 2: la que más voltea (a veces al azar). 3: un paso con valoración y algo de ruido. 4 y 5: búsqueda.
+function choose(b,p,lv){
+  const ms=moves(b,p);if(ms.length<2)return ms[0];
+  if(lv<=1)return rnd(ms);
+  if(lv===2){
+    if(Math.random()<.25)return rnd(ms);
+    let top=-1,c=[];for(const i of ms){const n=flips(b,i,p).length;if(n>top){top=n;c=[i]}else if(n===top)c.push(i)}
+    return rnd(c);
+  }
+  if(lv===3){
+    let top=-Infinity,bi=ms[0];
+    for(const i of ms){const v=-evaluate(apply(b,i,p).b,3-p)+Math.random()*24;if(v>top){top=v;bi=i}}
+    return bi;
+  }
+  if(lv===4)return deep(b,p,ms,4,350,8,500);
+  return deep(b,p,ms,12,650,12,900);
+}
+
+/* ---------- estado y guardado ---------- */
+// S.b tablero, S.t turno, S.l última casilla jugada, S.m jugadas, S.hist para deshacer,
+// S.mode/lv/hu partida en curso y S.cfg la configuración de la siguiente, S.st récord [ganadas,perdidas,empates] por nivel.
+const OPTS={dots:true,count:true,undo:true,hint:false,pet:true,snd:true};
+function fresh(prev){
+  const cfg=prev?{...prev.cfg}:{mode:'ai',lv:3,hu:1};
+  return{b:initial(),t:1,l:-1,m:0,hist:[],mode:cfg.mode,lv:cfg.lv,hu:cfg.hu,cfg,done:false,
+    opts:prev?{...prev.opts}:{...OPTS},st:prev?prev.st.map(r=>r.slice()):[1,2,3,4,5].map(()=>[0,0,0])};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({...S,hist:S.hist.slice(-300)}))}catch(e){}}
+/* Lo guardado se valida campo a campo y se reconstruye: otras páginas del mismo usuario.github.io comparten localStorage. */
+const int=(x,min,max)=>Number.isInteger(x)&&x>=min&&x<=max;
+const okB=b=>Array.isArray(b)&&b.length===64&&b.every(x=>int(x,0,2));
+const okCfg=c=>c&&typeof c==='object'&&(c.mode==='ai'||c.mode==='two')&&int(c.lv,1,5)&&int(c.hu,1,2);
+const okH=h=>h&&typeof h==='object'&&okB(h.b)&&int(h.t,1,2)&&int(h.l,-1,63)&&int(h.m,0,200);
+function check(d){
+  if(!d||typeof d!=='object'||!okB(d.b)||!int(d.t,1,2)||!int(d.l,-1,63)||!int(d.m,0,200)||!okCfg(d)||!okCfg(d.cfg))return null;
+  const hist=Array.isArray(d.hist)&&d.hist.length<=300&&d.hist.every(okH)?d.hist.map(h=>({b:h.b.slice(),t:h.t,l:h.l,m:h.m})):[];
+  const o=d.opts&&typeof d.opts==='object'?d.opts:{};
+  const st=Array.isArray(d.st)&&d.st.length===5&&d.st.every(r=>Array.isArray(r)&&r.length===3&&r.every(x=>int(x,0,1e6)))?d.st.map(r=>r.slice()):[1,2,3,4,5].map(()=>[0,0,0]);
+  return{b:d.b.slice(),t:d.t,l:d.l,m:d.m,hist,mode:d.mode,lv:d.lv,hu:d.hu,cfg:{mode:d.cfg.mode,lv:d.cfg.lv,hu:d.cfg.hu},done:d.done===true,
+    opts:{dots:o.dots!==false,count:o.count!==false,undo:o.undo!==false,hint:o.hint===true,pet:o.pet!==false,snd:o.snd!==false},st};
+}
+function load(){try{const d=check(JSON.parse(localStorage.getItem(KEY)||'null'));if(d)return d}catch(e){}return fresh()}
+const aiTurn=()=>S.mode==='ai'&&S.t!==S.hu;
+// Hay algo que perder si el jugador ya ha movido y la partida no ha terminado.
+const progress=()=>!over(S.b)&&(S.mode==='two'?S.m>0:S.hist.some(h=>h.t===S.hu));
+const canUndo=()=>!over(S.b)&&S.hist.some(h=>S.mode==='two'||h.t===S.hu);
+
+/* ---------- dibujo (createElement + CSSOM: nada de HTML como texto ni style="…") ---------- */
+// anim: {i, f, p} la jugada recién hecha, para animar la ficha nueva y las volteadas.
+function render(anim){
+  const b=$('board'),m=b.parentElement;
+  const size=Math.max(200,Math.min(640,m.clientWidth-20,m.clientHeight-16));
+  b.style.width=b.style.height=size+'px';
+  const ok=new Set(S.opts.dots&&!busy&&!aiTurn()?moves(S.b,S.t):[]);
+  const cells=[];
+  for(let i=0;i<64;i++){
+    const c=el('button','cell');c.dataset.i=i;
+    c.setAttribute('aria-label',String.fromCharCode(97+(i&7))+(8-(i>>3))+(S.b[i]?' '+NAME[S.b[i]].slice(0,-1):''));
+    if(ok.has(i)){c.classList.add('ok');if(S.t===2)c.classList.add('ow')}
+    if(i===tip)c.classList.add('tip');
+    if(i===S.l)c.classList.add('last');
+    if(S.b[i]){
+      const d=el('div','d '+(S.b[i]===1?'cb':'cw'));
+      if(anim&&i===anim.i)d.classList.add('new');
+      else if(anim&&anim.f.includes(i)){d.classList.add(S.b[i]===1?'toB':'toW');d.style.animationDelay=(110+55*dist(i,anim.i))+'ms'}
+      c.append(d);
+    }
+    cells.push(c);
+  }
+  b.replaceChildren(...cells);
+  const nb=count(S.b,1),nw=count(S.b,2),end=over(S.b);
+  $('cB').textContent=nb;$('cW').textContent=nw;
+  $('cB').hidden=$('cW').hidden=!S.opts.count;
+  if(S.mode==='ai'){$('nB').textContent=S.hu===1?'Tú':'Móvil';$('nW').textContent=S.hu===2?'Tú':'Móvil'}
+  else{$('nB').textContent='Negras';$('nW').textContent='Blancas'}
+  $('pB').classList.toggle('on',!end&&S.t===1);$('pW').classList.toggle('on',!end&&S.t===2);
+  $('pB').classList.toggle('think',thinking===1);$('pW').classList.toggle('think',thinking===2);
+  $('sub').textContent=end?'Partida terminada':S.mode==='ai'?'Nivel '+LV[S.lv]:'Dos jugadores';
+  $('bUndo').hidden=!S.opts.undo;$('bUndo').disabled=!canUndo();
+  $('bHint').hidden=!S.opts.hint;$('bHint').disabled=end||aiTurn();
+  $('petw').hidden=!S.opts.pet;
+  fit();
+}
+const dist=(a,b)=>Math.max(Math.abs((a>>3)-(b>>3)),Math.abs((a&7)-(b&7)));
+/* Si el título o la línea de debajo no caben (pantalla estrecha, muchos botones), se reduce su letra sin partir la línea. */
+function fit(){
+  for(const[e,min]of[[$('title'),20],[$('sub'),10]]){
+    e.style.fontSize='';let s=parseFloat(getComputedStyle(e).fontSize);
+    while(e.scrollWidth>e.clientWidth&&s>min){s-=1;e.style.fontSize=s+'px'}
+  }
+  // El gato se centra con la línea del título, no con el bloque título + subtítulo.
+  const pw=$('petw');pw.style.transform='';
+  if(!pw.hidden){const a=$('title').getBoundingClientRect(),b=pw.getBoundingClientRect();pw.style.transform=`translateY(${Math.round(a.top+a.height/2-(b.top+b.height/2))}px)`}
+}
+document.fonts?.ready.then(fit);
+
+/* ---------- sonido (Web Audio sintetizado: sin archivos) ---------- */
+// El contexto se crea o se reanuda en un toque (unlock): los navegadores móviles no dejan sonar antes.
+let AC=null;
+function unlock(){
+  if(!S.opts.snd)return;
+  try{
+    if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C()}
+    if(AC.state!=='running')AC.resume().catch(()=>{});
+  }catch(e){AC=null}
+}
+// Un tono corto: frecuencia f (Hz) que puede deslizarse a f2, en t segundos desde ahora.
+function tone(f,t,dur,vol,type='sine',f2=f){
+  const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+t;
+  o.type=type;o.frequency.setValueAtTime(f,t0);if(f2!==f)o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
+  o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+dur+0.02);
+}
+// Golpe de ficha: ruido filtrado muy corto más un tono grave.
+let noiseBuf=null;
+function knock(t,vol,freq){
+  if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*0.05|0,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3}
+  const s=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+t;
+  s.buffer=noiseBuf;bp.type='bandpass';bp.frequency.value=freq;bp.Q.value=1.2;g.gain.value=vol;
+  s.connect(bp).connect(g).connect(AC.destination);s.start(t0);
+  tone(freq/8,t,0.07,vol*0.6,'triangle',freq/12);
+}
+// f: [retraso en ms] de cada ficha volteada, como la animación (mitad del giro).
+function sfx(kind,f){
+  if(!S.opts.snd||!AC||AC.state!=='running')return;
+  try{
+    if(kind==='place'){
+      knock(0,0.5,1800);
+      if(f&&f.length){
+        const ds=RM?[0]:f.slice().sort((a,b)=>a-b).slice(0,12);
+        ds.forEach((d,k)=>tone(520*2**(k/12),(d+160)/1000,0.06,0.12,'triangle'));
+      }
+    }
+    else if(kind==='bad')tone(150,0,0.12,0.12,'square',110);
+    else if(kind==='pass'){tone(440,0,0.12,0.1);tone(330,0.13,0.18,0.1)}
+    else if(kind==='win')[523,659,784,1047].forEach((n,k)=>tone(n,k*0.11,k===3?0.45:0.16,0.14,'triangle'));
+    else if(kind==='lose')[392,330,262].forEach((n,k)=>tone(n,k*0.16,k===2?0.4:0.18,0.12,'triangle'));
+    else if(kind==='draw'){tone(440,0,0.2,0.12,'triangle');tone(440,0.22,0.3,0.12,'triangle')}
+  }catch(e){}
+}
+// En táctil el gesto que cuenta es al levantar el dedo; con ratón, al pulsar.
+for(const ev of['pointerdown','pointerup','keydown'])document.addEventListener(ev,unlock,{capture:true,passive:true});
+document.addEventListener('visibilitychange',()=>{if(AC&&!document.hidden&&S.opts.snd)AC.resume().catch(()=>{})});
+
+/* ---------- partida ---------- */
+// Todo lo que cambie S empieza con if(busy)return; para no mezclar estados durante una animación o mientras piensa la IA.
+async function doMove(i,human){
+  const p=S.t;
+  S.hist.push({b:S.b.slice(),t:p,l:S.l,m:S.m});if(S.hist.length>300)S.hist.shift();
+  const r=apply(S.b,i,p);S.b=r.b;S.l=i;S.m++;S.t=3-p;tip=-1;
+  render({i,f:r.f});save();react(i,r.f,p,human);
+  sfx('place',r.f.map(j=>110+55*dist(i,j)));
+  let md=0;for(const j of r.f)md=Math.max(md,dist(i,j));
+  await wait(r.f.length?110+55*md+340:240);
+}
+// Avanza la partida hasta que le toque a una persona: juega la IA, aplica los pasos de turno y detecta el final.
+async function advance(){
+  for(;;){
+    if(mobility(S.b,S.t)){
+      if(!aiTurn())break;
+      thinking=S.t;render();
+      await wait(420);
+      const t0=performance.now(),i=choose(S.b,S.t,S.lv);
+      await wait(Math.max(0,280-(performance.now()-t0)));
+      thinking=0;await doMove(i,false);continue;
+    }
+    if(!mobility(S.b,3-S.t)){render();finish(true);break}
+    const who=S.t;S.t=3-who;save();render();passMsg(who);
+    await wait(1100);
+  }
+  render();
+}
+async function play(i){
+  if(busy||aiTurn()||over(S.b))return;
+  if(!legal(S.b,i,S.t)){
+    sfx('bad');
+    toast(S.b[i]?'Esa casilla ya está ocupada':'Ahí no: tienes que encerrar alguna ficha del rival');
+    return;
+  }
+  busy=true;
+  try{await doMove(i,true);await advance()}finally{busy=false;render()}
+}
+// Arranca la IA si le toca (partida nueva en la que empieza ella, o al recargar a mitad de su turno).
+async function kick(){
+  if(busy)return;busy=true;
+  try{await advance()}finally{busy=false;render()}
+}
+function newGame(){
+  disarm();$('win').hidden=true;$('toast').classList.remove('on');
+  S=fresh(S);tip=-1;render();save();kick();
+}
+$('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)play(+c.dataset.i)});
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+function passMsg(who){
+  sfx('pass');
+  if(S.mode==='ai'){
+    if(who===S.hu){toast('No tienes jugadas: pasas el turno');petSay('worried','Uy, te toca pasar',1800)}
+    else{toast('El móvil no puede jugar: vuelves a tirar');petSay('happy','¡Turno extra!',1800)}
+  }else toast(`Las ${NAME[who]} no pueden jugar: pasan`);
+}
+/* Reiniciar pide un segundo toque en 3 s si hay progreso que perder; tocar cualquier otra cosa lo cancela. */
+let armT=0;
+function disarm(){clearTimeout(armT);armT=0;$('bRestart').classList.remove('arm')}
+$('bRestart').addEventListener('click',()=>{
+  if(busy)return;
+  if(progress()&&!armT){$('bRestart').classList.add('arm');toast('Toca otra vez para reiniciar');petSay('worried','',3000);armT=setTimeout(disarm,3000);return}
+  const had=progress();newGame();petSay('hello',had?'¡De nuevo!':'¡Vamos allá!');
+});
+addEventListener('pointerdown',e=>{if(armT&&!e.target.closest('#bRestart'))disarm()},true);
+// Deshacer: contra el móvil retrocede hasta tu jugada anterior (deshace también la respuesta de la IA).
+$('bUndo').addEventListener('click',()=>{
+  if(busy||!canUndo())return;
+  let h;do{h=S.hist.pop()}while(S.mode==='ai'&&h.t!==S.hu);
+  S.b=h.b;S.t=h.t;S.l=h.l;S.m=h.m;S.done=false;tip=-1;render();save();
+});
+$('bHint').addEventListener('click',()=>{
+  if(busy||aiTurn()||over(S.b))return;
+  tip=choose(S.b,S.t,4);render();petSay('think',pick(PH.think),1800);
+});
+
+/* ---------- reacciones del gato ---------- */
+// Prioridad: final > esquina > gran volteo > casi > ánimo cada pocos pasos.
+function react(i,f,p,human){
+  const corner=CORNERS.includes(i);
+  if(over(S.b))return; // de eso se encarga finish()
+  if(S.mode==='two'){
+    quiet++;
+    if(corner)petSay('happy',`¡Esquina para las ${NAME[p]}!`,1700);
+    else if(f.length>=6)petSay('happy','¡Menudo volteo!',1600);
+    else if(quiet>=quietMax)petSay('hello',pick(PH.cheer2),1500);
+    return;
+  }
+  if(human){
+    quiet++;
+    const emp=64-count(S.b,1)-count(S.b,2),me=count(S.b,S.hu),ai=count(S.b,3-S.hu);
+    if(corner)petSay('happy',pick(PH.corner),1700);
+    else if(f.length>=6)petSay('happy',pick(PH.big),1600);
+    else if(emp<=8&&me>ai&&quiet>1)petSay('hello',pick(PH.almost),1500);
+    else if(quiet>=quietMax)petSay('hello',pick(PH.cheer),1500);
+  }else if(corner)petSay('worried',pick(PH.aiCorner),1800);
+  else if(f.length>=8)petSay('worried','¡Cuántas te ha dado la vuelta!',1800);
+}
+
+/* ---------- final de partida ---------- */
+function finish(justNow){
+  const nb=count(S.b,1),nw=count(S.b,2);
+  let tt,pp,rec='',party=false;
+  if(S.mode==='ai'){
+    const me=S.hu===1?nb:nw,ai=S.hu===1?nw:nb,r=me>ai?0:me<ai?1:2;
+    if(justNow&&!S.done)S.st[S.lv-1][r]++;
+    if(justNow)sfx(['win','lose','draw'][r]);
+    tt=['¡Has ganado!','Gana el móvil','¡Empate!'][r];
+    pp=r===0?`${me} a ${ai} contra el nivel ${LV[S.lv]}.`:r===1?`${ai} a ${me}. ¡La próxima es tuya!`:`${me} a ${ai}. Igualadísimo.`;
+    rec=recText(S.lv);party=r===0;
+    if(justNow)petSay(['party','worried','hello'][r],[pick(PH.party),pick(PH.lose),'¡Empate!'][r],2600);
+  }else{
+    tt=nb===nw?'¡Empate!':`¡Ganan las ${NAME[nb>nw?1:2]}!`;
+    pp=nb===nw?'Mismas fichas para los dos.':`${Math.max(nb,nw)} a ${Math.min(nb,nw)}.`;
+    party=nb!==nw;
+    if(justNow){sfx(party?'win':'draw');petSay(party?'party':'hello',party?'¡Qué partidón!':'¡Empate!',2600)}
+  }
+  S.done=true;save();
+  $('winT').textContent=tt;$('winP').textContent=pp;$('winR').textContent=rec;$('winR').hidden=!rec;
+  $('rB').textContent=nb;$('rW').textContent=nw;
+  setTimeout(()=>{$('win').hidden=false;if(party&&justNow)burst()},justNow?700:200);
+}
+function recText(lv){const[w,l,d]=S.st[lv-1];return`${LV[lv]}: ${w} ${w===1?'victoria':'victorias'}, ${l} ${l===1?'derrota':'derrotas'}`+(d?`, ${d} ${d===1?'empate':'empates'}`:'')}
+// Explosión de fichas blancas y negras. Posición de cada una por CSSOM.
+function burst(){
+  if(RM)return;
+  const cx=innerWidth/2,cy=innerHeight/2-60,C=['#111','#f4f4f4','#ffd93a','#22b573'];
+  for(let i=0;i<30;i++){
+    const d=el('div','drop'),ang=Math.random()*Math.PI*2,dist=120+Math.random()*180;
+    d.style.left=cx+'px';d.style.top=cy+'px';d.style.background=C[i%C.length];
+    d.style.setProperty('--dx',Math.cos(ang)*dist+'px');d.style.setProperty('--dy',Math.sin(ang)*dist+80+'px');
+    document.body.append(d);setTimeout(()=>d.remove(),1200);
+  }
+}
+$('bNext').addEventListener('click',()=>{if(busy)return;newGame();petSay('hello',pick(['¡Otra!','¡Vamos allá!']))});
+$('bLook').addEventListener('click',()=>{$('win').hidden=true});
+
+/* ---------- ajustes ---------- */
+function syncSet(){
+  for(const[g,v]of[['gMode',S.cfg.mode],['gLv',S.cfg.lv],['gHu',S.cfg.hu]])
+    for(const b of $(g).children)b.classList.toggle('on',b.dataset.v===String(v));
+  $('lvName').textContent=LV[S.cfg.lv];
+  $('grpLv').hidden=$('grpHu').hidden=S.cfg.mode!=='ai';
+  const pend=S.cfg.mode!==S.mode||S.cfg.lv!==S.lv||S.cfg.hu!==S.hu;
+  $('bNew').hidden=!pend;$('bNew').classList.remove('warn');$('bNew').textContent='Nueva partida con estos cambios';
+  $('setNote').textContent=pend?'Los cambios se aplican en la próxima partida.':'Modo, dificultad y color: si ya has jugado, se aplican en la próxima partida.';
+  for(const k of['dots','count','undo','hint','pet','snd'])$('o'+k[0].toUpperCase()+k.slice(1)).checked=S.opts[k];
+  $('rec').textContent=recText(S.cfg.lv);
+}
+$('bSet').addEventListener('click',()=>{$('bReset').textContent='Empezar de cero';$('bReset').classList.remove('warn');syncSet();$('set').hidden=false});
+$('bClose').addEventListener('click',()=>{$('set').hidden=true});
+$('set').addEventListener('click',e=>{if(e.target.id==='set')$('set').hidden=true});
+// Modo, nivel y color: sin jugadas que perder, empieza ya una partida nueva; si no, quedan pendientes.
+for(const[g,k]of[['gMode','mode'],['gLv','lv'],['gHu','hu']])$(g).addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||busy)return;
+  S.cfg[k]=k==='mode'?b.dataset.v:+b.dataset.v;
+  if(!progress()&&(S.cfg.mode!==S.mode||S.cfg.lv!==S.lv||S.cfg.hu!==S.hu))newGame();else save();
+  syncSet();
+});
+$('bNew').addEventListener('click',e=>{
+  if(busy)return;const b=e.currentTarget;
+  if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='¿Dejar esta partida? Toca otra vez';return}
+  $('set').hidden=true;newGame();petSay('hello','¡Vamos allá!');
+});
+for(const k of['dots','count','undo','hint','pet','snd'])$('o'+k[0].toUpperCase()+k.slice(1)).addEventListener('change',e=>{
+  S.opts[k]=e.target.checked;if(k==='pet'){$('pet').dataset.f='idle';$('say').classList.remove('on')}
+  if(k==='hint'&&!S.opts.hint)tip=-1;
+  if(k==='snd'&&S.opts.snd){unlock();sfx('place')}
+  if(!busy)render();else fit();save();
+});
+$('bReset').addEventListener('click',e=>{
+  if(busy)return;const b=e.currentTarget;
+  if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='¿Seguro? Toca otra vez';return}
+  $('set').hidden=true;const o=S.opts;S=fresh();S.opts=o;tip=-1;disarm();$('win').hidden=true;render();save();kick();petSay('hello','¡Vamos allá!');
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('set').hidden=true;$('win').hidden=true}});
+
+/* ---------- mascota ---------- */
+// Caras (data-f en #pet): idle, hello, happy, party, worried, think, sleep. Frases al azar.
+const PH={
+  corner:['¡Esquina!','¡Bien, una esquina!','¡Esa no te la quitan!'],
+  big:['¡Menudo volteo!','¡Prrr, cuántas!','¡Toma ya!'],
+  aiCorner:['Uy, esquina suya','¡Se ha llevado la esquina!'],
+  party:['¡Lo has conseguido!','¡Miau-ravilloso!','¡Campeón!'],
+  lose:['¡Casi! Otra vez','¡La próxima es tuya!'],
+  think:['Mmm… mira esa','Prueba ahí'],
+  pat:['¡Miau!','¡Prrr!','¡Miau, miau!'],
+  almost:['¡Ya casi!','¡Vas ganando!'],
+  cheer:['¡Sigue así!','¡Vas bien!','Mmm, interesante…','¡Ánimo!','Cuidado con las esquinas','¡Buena!'],
+  cheer2:['¡Qué igualado!','Mmm, interesante…','¡Buena!','¿Quién ganará?']
+};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let petT=0,sayT=0,napT=0;
+// Ánimo cada pocos pasos: si pasan quietMax jugadas (5–8, al azar) sin que el gato diga nada, comenta algo.
+let quiet=0,quietMax=5;
+function petSay(face,msg,ms=1800,color){
+  if(!S.opts.pet)return;
+  const p=$('pet'),b=$('say');
+  p.dataset.f=face;p.classList.remove('hop');
+  if(face==='happy'||face==='party'){void p.offsetWidth;p.classList.add('hop')}
+  clearTimeout(petT);petT=setTimeout(()=>{p.dataset.f='idle';p.classList.remove('hop')},ms);
+  clearTimeout(sayT);
+  if(msg){quiet=0;quietMax=5+Math.floor(Math.random()*4);b.textContent=msg;if(color)b.style.setProperty('--say',color);else b.style.removeProperty('--say');b.classList.add('on');sayT=setTimeout(()=>b.classList.remove('on'),ms)}
+  else b.classList.remove('on');
+  nap();
+}
+// Tras 40 s sin tocar nada se duerme; el siguiente toque lo despierta.
+function nap(){clearTimeout(napT);napT=setTimeout(()=>{if(S.opts.pet&&$('pet').dataset.f==='idle')$('pet').dataset.f='sleep'},40000)}
+addEventListener('pointerdown',e=>{if($('pet').dataset.f==='sleep'&&!e.target.closest('#pet'))petSay('hello','¡Ay! Me había dormido');else nap()},true);
+$('pet').addEventListener('click',()=>petSay('happy',pick(PH.pat),1400));
+
+/* ---------- arranque ---------- */
+S=load();render();save();
+if(over(S.b))finish(false); // si se cerró la app con la partida terminada
+else{setTimeout(()=>petSay('hello','¡Hola!',2200),500);kick()}
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!busy)render()},80)}).observe(document.querySelector('main'));
+
+/* ---------- service worker (solo en https) ---------- */
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+}
+</script>
+</body>
+</html>
