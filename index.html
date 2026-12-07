@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-q7m4ShLohm6bQOl9KWlGmTQyAlFesVBP8iF3fj90GN0='; style-src 'sha256-Cs1oEFoNeLDApy6md+k4tM3efnChLiGdZKEECNEm9kc='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-RAjS+WNTz0Pa1xUwD05NjoQku+WR9fXRCJf4U32zZPw='; style-src 'sha256-Cs1oEFoNeLDApy6md+k4tM3efnChLiGdZKEECNEm9kc='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f2e24">
 <meta name="description" content="Coloca fichas, encierra las del rival y dales la vuelta. Contra el móvil o a dos jugadores.">
@@ -400,11 +400,12 @@ document.fonts?.ready.then(fit);
 
 /* ---------- sonido (Web Audio sintetizado: sin archivos) ---------- */
 // El contexto se crea o se reanuda en un toque (unlock): los navegadores móviles no dejan sonar antes.
-let AC=null;
+// Todo pasa por una salida común OUT para poder medir el pico (debe quedar por debajo de ~0,5).
+let AC=null,OUT=null;
 function unlock(){
   if(!S.opts.snd)return;
   try{
-    if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C()}
+    if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();OUT=AC.createGain();OUT.gain.value=.9;OUT.connect(AC.destination)}
     if(AC.state!=='running')AC.resume().catch(()=>{});
   }catch(e){AC=null}
 }
@@ -413,7 +414,7 @@ function tone(f,t,dur,vol,type='sine',f2=f){
   const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+t;
   o.type=type;o.frequency.setValueAtTime(f,t0);if(f2!==f)o.frequency.exponentialRampToValueAtTime(f2,t0+dur);
   g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t0+dur);
-  o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+dur+0.02);
+  o.connect(g).connect(OUT);o.start(t0);o.stop(t0+dur+0.02);
 }
 // Golpe de ficha: ruido filtrado muy corto más un tono grave.
 let noiseBuf=null;
@@ -421,8 +422,17 @@ function knock(t,vol,freq){
   if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate*0.05|0,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*(1-i/d.length)**3}
   const s=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+t;
   s.buffer=noiseBuf;bp.type='bandpass';bp.frequency.value=freq;bp.Q.value=1.2;g.gain.value=vol;
-  s.connect(bp).connect(g).connect(AC.destination);s.start(t0);
+  s.connect(bp).connect(g).connect(OUT);s.start(t0);
   tone(freq/8,t,0.07,vol*0.6,'triangle',freq/12);
+}
+// Voz del gato: sierra por un filtro paso banda; el tono y el filtro siguen tres puntos [inicio, pico, final].
+// Maullido (de la skill juego-web-pwa): tono 520→820→560 Hz, filtro 1700→2300→900 Hz («i» → «au»), 0,5 s.
+function cat(t,d,f,bf,vol,peakAt=.26){
+  const o=AC.createOscillator(),bp=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+t,tp=t0+d*peakAt;
+  o.type='sawtooth';o.frequency.setValueAtTime(f[0],t0);o.frequency.linearRampToValueAtTime(f[1],tp);o.frequency.linearRampToValueAtTime(f[2],t0+d);
+  bp.type='bandpass';bp.Q.value=5;bp.frequency.setValueAtTime(bf[0],t0);bp.frequency.linearRampToValueAtTime(bf[1],tp);bp.frequency.linearRampToValueAtTime(bf[2],t0+d);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+Math.min(.05,d*.25));g.gain.setValueAtTime(vol,t0+d*.6);g.gain.exponentialRampToValueAtTime(.001,t0+d);
+  o.connect(bp).connect(g).connect(OUT);o.start(t0);o.stop(t0+d+.03);
 }
 // f: [retraso en ms] de cada ficha volteada, como la animación (mitad del giro).
 function sfx(kind,f){
@@ -435,6 +445,9 @@ function sfx(kind,f){
         ds.forEach((d,k)=>tone(520*2**(k/12),(d+160)/1000,0.06,0.12,'triangle'));
       }
     }
+    else if(kind==='meow')cat(0,.5,[520,820,560],[1700,2300,900],.5);
+    // «Jijiji»: tres «ji» cortos y agudos (filtro alto = vocal i), cada uno un poco más grave; f = retraso en ms.
+    else if(kind==='giggle')[0,1,2].forEach(k=>cat((f||0)/1000+k*.13,.1,[950-k*40,1150-k*40,900-k*40],[2600,3000,2400],.6,.35));
     else if(kind==='bad')tone(150,0,0.12,0.12,'square',110);
     else if(kind==='pass'){tone(440,0,0.12,0.1);tone(330,0.13,0.18,0.1)}
     else if(kind==='win')[523,659,784,1047].forEach((n,k)=>tone(n,k*0.11,k===3?0.45:0.16,0.14,'triangle'));
@@ -542,7 +555,10 @@ function react(i,f,p,human){
     else if(emp<=8&&me>ai&&quiet>1)petSay('hello',pick(PH.almost),1500);
     else if(quiet>=quietMax)petSay('hello',pick(PH.cheer),1500);
   }else if(corner)petSay('worried',pick(PH.aiCorner),1800);
-  else if(f.length>4)petSay('tease',pick(PH.tease).replace('${n}',f.length),1900,'#ff6f91'); // buena jugada del móvil: el gato se burla
+  else if(f.length>4){ // buena jugada del móvil: el gato se burla y se ríe cuando acaban de girar las fichas
+    petSay('tease',pick(PH.tease).replace('${n}',f.length),1900,'#ff6f91');
+    if(S.opts.pet){let md=0;for(const j of f)md=Math.max(md,dist(i,j));sfx('giggle',RM?0:110+55*md+330)}
+  }
 }
 
 /* ---------- final de partida ---------- */
@@ -659,7 +675,7 @@ function petSay(face,msg,ms=1800,color){
 // Tras 40 s sin tocar nada se duerme; el siguiente toque lo despierta.
 function nap(){clearTimeout(napT);napT=setTimeout(()=>{if(S.opts.pet&&$('pet').dataset.f==='idle')$('pet').dataset.f='sleep'},40000)}
 addEventListener('pointerdown',e=>{if($('pet').dataset.f==='sleep'&&!e.target.closest('#pet'))petSay('hello','¡Ay! Me había dormido');else nap()},true);
-$('pet').addEventListener('click',()=>petSay('happy',pick(PH.pat),1400));
+$('pet').addEventListener('click',()=>{petSay('happy',pick(PH.pat),1400);if(S.opts.pet)sfx('meow')});
 
 /* ---------- arranque ---------- */
 S=load();render();save();
