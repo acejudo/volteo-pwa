@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-luswvgCsliw1XJ760wzsnceEnU/9wsAb8bBeKEoPViQ='; style-src 'sha256-8tIkwBz7udR6EBszf7hIcPoytMymo/l5EPjwwH84yvI='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-q7m4ShLohm6bQOl9KWlGmTQyAlFesVBP8iF3fj90GN0='; style-src 'sha256-Cs1oEFoNeLDApy6md+k4tM3efnChLiGdZKEECNEm9kc='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f2e24">
 <meta name="description" content="Coloca fichas, encierra las del rival y dales la vuelta. Contra el móvil o a dos jugadores.">
@@ -31,7 +31,7 @@ header{position:relative;z-index:6;display:flex;align-items:center;gap:10px;padd
 .pet{width:42px;height:42px;cursor:pointer;touch-action:manipulation;transform-origin:50% 90%}
 .pet svg{width:100%;height:100%;display:block;overflow:visible}
 .pet .v{display:none}
-.pet[data-f=idle] :is(.c-eo,.c-mw),.pet[data-f=hello] :is(.c-eh,.c-mo),.pet[data-f=happy] :is(.c-eh,.c-mo),.pet[data-f=party] :is(.c-eh,.c-mo,.c-st),.pet[data-f=worried] :is(.c-eo,.c-br,.c-mf,.c-sw),.pet[data-f=think] :is(.c-el,.c-mr),.pet[data-f=sleep] :is(.c-ec,.c-mw,.c-z){display:inline}
+.pet[data-f=idle] :is(.c-eo,.c-mw),.pet[data-f=hello] :is(.c-eh,.c-mo),.pet[data-f=happy] :is(.c-eh,.c-mo),.pet[data-f=party] :is(.c-eh,.c-mo,.c-st),.pet[data-f=worried] :is(.c-eo,.c-br,.c-mf,.c-sw),.pet[data-f=think] :is(.c-el,.c-mr),.pet[data-f=sleep] :is(.c-ec,.c-mw,.c-z),.pet[data-f=tease] :is(.c-wk,.c-tg){display:inline}
 .pet .c-eo{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
 @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
 .pet .c-ear{transform-box:fill-box;transform-origin:50% 100%;animation:twitch 7s infinite}
@@ -39,6 +39,10 @@ header{position:relative;z-index:6;display:flex;align-items:center;gap:10px;padd
 .pet.hop{animation:hop .5s cubic-bezier(.3,1.6,.5,1)}
 @keyframes hop{30%{transform:translateY(-9px) rotate(-6deg)}60%{transform:translateY(0) rotate(4deg)}}
 .pet[data-f=hello]{animation:tilt 1s ease-in-out}
+.pet[data-f=tease]{animation:tease .7s ease-in-out 2}
+@keyframes tease{25%{transform:rotate(-7deg) translateX(-2px)}75%{transform:rotate(7deg) translateX(2px)}}
+.pet .c-tg .tg{transform-box:fill-box;transform-origin:50% 0;animation:lick .35s ease-in-out infinite alternate}
+@keyframes lick{to{transform:scaleY(1.25) rotate(8deg)}}
 @keyframes tilt{25%{transform:rotate(-10deg)}50%{transform:rotate(8deg)}75%{transform:rotate(-5deg)}}
 .pet .c-z{animation:zz 2.4s ease-in-out infinite}
 @keyframes zz{0%{opacity:0;transform:translate(0,4px)}40%{opacity:1}100%{opacity:0;transform:translate(6px,-8px)}}
@@ -135,11 +139,13 @@ main{flex:1;position:relative;min-height:0;overflow:hidden}
           <path class="v c-eh" d="M19 37q4-6 8 0M37 37q4-6 8 0" fill="none" stroke="#2a1f5c" stroke-width="2.6" stroke-linecap="round"/>
           <path class="v c-ec" d="M19 35q4 4 8 0M37 35q4 4 8 0" fill="none" stroke="#2a1f5c" stroke-width="2.4" stroke-linecap="round"/>
           <g class="v c-el" fill="#2a1f5c"><ellipse cx="25.5" cy="33" rx="3.2" ry="4.2"/><ellipse cx="43.5" cy="33" rx="3.2" ry="4.2"/></g>
+          <g class="v c-wk"><path d="M19 35.5q4-5 8 0" fill="none" stroke="#2a1f5c" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="41" cy="35" rx="3.4" ry="4.4" fill="#2a1f5c"/><circle cx="42.3" cy="33.3" r="1.2" fill="#fff"/></g>
           <path class="v c-br" d="M17.5 30.5l7.5-3M46.5 30.5l-7.5-3" stroke="#2a1f5c" stroke-width="2" stroke-linecap="round"/>
           <path d="M29.8 41h4.4l-2.2 2.6z" fill="#ff7fa3"/>
           <path class="v c-mw" d="M27 45q2.5 3 5 0q2.5 3 5 0" fill="none" stroke="#2a1f5c" stroke-width="1.8" stroke-linecap="round"/>
           <path class="v c-mo" d="M26.5 45q5.5 9 11 0z" fill="#ff6f91" stroke="#2a1f5c" stroke-width="1.6" stroke-linejoin="round"/>
           <path class="v c-mf" d="M28 48.5q4-4 8 0" fill="none" stroke="#2a1f5c" stroke-width="1.8" stroke-linecap="round"/>
+          <g class="v c-tg"><path class="tg" d="M29.8 46h5.4v3.6a2.7 2.7 0 0 1-5.4 0z" fill="#ff6f91" stroke="#2a1f5c" stroke-width="1.4" stroke-linejoin="round"/><path d="M26.5 45.5q6 2.5 12 0" fill="none" stroke="#2a1f5c" stroke-width="1.8" stroke-linecap="round"/></g>
           <ellipse class="v c-mr" cx="33" cy="47.5" rx="2.2" ry="2.6" fill="#2a1f5c"/>
           <path class="v c-sw" d="M55 20q3.5 5.5 0 8q-3.5-2.5 0-8z" fill="#7cc8ff"/>
           <g class="v c-st" fill="#ffd93a"><path d="M3 4l1.6 3.4L8 9 4.6 10.6 3 14l-1.6-3.4L-2 9l3.4-1.6z"/><path d="M61 0l1.3 2.7L65 4l-2.7 1.3L61 8l-1.3-2.7L57 4l2.7-1.3z"/></g>
@@ -536,7 +542,7 @@ function react(i,f,p,human){
     else if(emp<=8&&me>ai&&quiet>1)petSay('hello',pick(PH.almost),1500);
     else if(quiet>=quietMax)petSay('hello',pick(PH.cheer),1500);
   }else if(corner)petSay('worried',pick(PH.aiCorner),1800);
-  else if(f.length>=8)petSay('worried','¡Cuántas te ha dado la vuelta!',1800);
+  else if(f.length>4)petSay('tease',pick(PH.tease).replace('${n}',f.length),1900,'#ff6f91'); // buena jugada del móvil: el gato se burla
 }
 
 /* ---------- final de partida ---------- */
@@ -618,12 +624,13 @@ $('bReset').addEventListener('click',e=>{
 addEventListener('keydown',e=>{if(e.key==='Escape'){$('set').hidden=true;$('win').hidden=true}});
 
 /* ---------- mascota ---------- */
-// Caras (data-f en #pet): idle, hello, happy, party, worried, think, sleep. Frases al azar.
+// Caras (data-f en #pet): idle, hello, happy, party, worried, think, sleep, tease (guiño y lengua fuera). Frases al azar.
 const PH={
   corner:['¡Esquina!','¡Bien, una esquina!','¡Esa no te la quitan!'],
   big:['¡Ala, qué guay!','¡Hala, cuántas!','¡Menudo volteo!','¡Prrr, cuántas!','¡Toma ya!','¡Qué pasada!'],
   huge:['¡Ala, ${n} de golpe!','¡Hala, ${n} fichas! ¡Qué guay!','¡Qué pasada, ${n}!','¡Miau! ¡${n} de una vez!'],
   aiCorner:['Uy, esquina suya','¡Se ha llevado la esquina!'],
+  tease:['¡Jijiji!','¡Jiji, toma!','¡Jijiji, ${n} para mí!','Mías, mías… ¡jijiji!','¡Chincha rabiña! Jiji'],
   party:['¡Lo has conseguido!','¡Miau-ravilloso!','¡Campeón!'],
   lose:['¡Casi! Otra vez','¡La próxima es tuya!'],
   think:['Mmm… mira esa','Prueba ahí'],
