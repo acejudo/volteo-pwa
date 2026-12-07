@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-JPWZI/6FZ1AnuRNvC+rFAX7rvoGSO9yPEbk+Cna06gw='; style-src 'sha256-8tIkwBz7udR6EBszf7hIcPoytMymo/l5EPjwwH84yvI='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-luswvgCsliw1XJ760wzsnceEnU/9wsAb8bBeKEoPViQ='; style-src 'sha256-8tIkwBz7udR6EBszf7hIcPoytMymo/l5EPjwwH84yvI='; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0f2e24">
 <meta name="description" content="Coloca fichas, encierra las del rival y dales la vuelta. Contra el móvil o a dos jugadores.">
@@ -524,7 +524,7 @@ function react(i,f,p,human){
   if(S.mode==='two'){
     quiet++;
     if(corner)petSay('happy',`¡Esquina para las ${NAME[p]}!`,1700);
-    else if(f.length>=6)petSay('happy','¡Menudo volteo!',1600);
+    else if(f.length>4)petSay(f.length>=8?'party':'happy',bigMsg(f.length),1700);
     else if(quiet>=quietMax)petSay('hello',pick(PH.cheer2),1500);
     return;
   }
@@ -532,7 +532,7 @@ function react(i,f,p,human){
     quiet++;
     const emp=64-count(S.b,1)-count(S.b,2),me=count(S.b,S.hu),ai=count(S.b,3-S.hu);
     if(corner)petSay('happy',pick(PH.corner),1700);
-    else if(f.length>=6)petSay('happy',pick(PH.big),1600);
+    else if(f.length>4)petSay(f.length>=8?'party':'happy',bigMsg(f.length),1700);
     else if(emp<=8&&me>ai&&quiet>1)petSay('hello',pick(PH.almost),1500);
     else if(quiet>=quietMax)petSay('hello',pick(PH.cheer),1500);
   }else if(corner)petSay('worried',pick(PH.aiCorner),1800);
@@ -621,7 +621,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){$('set').hidden=true;$('win'
 // Caras (data-f en #pet): idle, hello, happy, party, worried, think, sleep. Frases al azar.
 const PH={
   corner:['¡Esquina!','¡Bien, una esquina!','¡Esa no te la quitan!'],
-  big:['¡Menudo volteo!','¡Prrr, cuántas!','¡Toma ya!'],
+  big:['¡Ala, qué guay!','¡Hala, cuántas!','¡Menudo volteo!','¡Prrr, cuántas!','¡Toma ya!','¡Qué pasada!'],
+  huge:['¡Ala, ${n} de golpe!','¡Hala, ${n} fichas! ¡Qué guay!','¡Qué pasada, ${n}!','¡Miau! ¡${n} de una vez!'],
   aiCorner:['Uy, esquina suya','¡Se ha llevado la esquina!'],
   party:['¡Lo has conseguido!','¡Miau-ravilloso!','¡Campeón!'],
   lose:['¡Casi! Otra vez','¡La próxima es tuya!'],
@@ -632,6 +633,8 @@ const PH={
   cheer2:['¡Qué igualado!','Mmm, interesante…','¡Buena!','¿Quién ganará?']
 };
 const pick=a=>a[Math.floor(Math.random()*a.length)];
+// Más de 4 volteadas: el gato se anima; con 8 o más, fiesta y dice cuántas.
+const bigMsg=n=>n>=8?pick(PH.huge).replace('${n}',n):pick(PH.big);
 let petT=0,sayT=0,napT=0;
 // Ánimo cada pocos pasos: si pasan quietMax jugadas (5–8, al azar) sin que el gato diga nada, comenta algo.
 let quiet=0,quietMax=5;
