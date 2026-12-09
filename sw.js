@@ -1,5 +1,5 @@
 // Sube el número de versión cada vez que cambies algún archivo publicado
-const CACHE = 'volteo-v6';
+const CACHE = 'volteo-v7';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   // cache:'reload' salta la caché HTTP del navegador (GitHub Pages usa max-age=600),
